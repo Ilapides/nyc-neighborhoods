@@ -17,7 +17,7 @@
     "test:e2e": "npm run test:e2e -w apps/web",
     "data:build": "npm run build -w packages/geo-data",
     "data:validate": "npm run validate -w packages/geo-data",
-    "verify": "npm run lint && npm run typecheck && npm run test && npm run data:validate && npm run build"
+    "verify": "npm run lint && npm run typecheck && npm run test && npm run data:build && npm run data:validate && npm run build"
   },
   "engines": {
     "node": ">=20"

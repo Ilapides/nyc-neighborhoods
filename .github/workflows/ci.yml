@@ -28,6 +28,9 @@ jobs:
       - name: Unit tests
         run: npm run test
 
+      - name: Build geographic data
+        run: npm run data:build
+
       - name: Validate geographic data
         run: npm run data:validate
 
