@@ -89,7 +89,13 @@ export function ProgressScreen() {
                     {counts.strong}/{total} strong
                   </span>
                 </div>
-                <div className="flex h-2.5 w-full overflow-hidden rounded-full bg-zinc-800" role="img" aria-label={`${boroughLabel(borough.id)} mastery breakdown`}>
+                <div
+                  className="flex h-2.5 w-full overflow-hidden rounded-full bg-zinc-800"
+                  role="img"
+                  aria-label={`${boroughLabel(borough.id)} mastery breakdown: ${LEVEL_ORDER.filter((l) => counts[l] > 0)
+                    .map((l) => `${LEVEL_LABEL[l]} ${counts[l]}`)
+                    .join(", ")}`}
+                >
                   {LEVEL_ORDER.map((level) =>
                     counts[level] > 0 ? (
                       <div

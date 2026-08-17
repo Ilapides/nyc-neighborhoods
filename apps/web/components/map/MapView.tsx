@@ -337,7 +337,11 @@ export function MapView({
   useEffect(() => {
     const map = mapRef.current;
     if (!map || !readyRef.current) return;
-    map.flyTo({ center: [center.lon, center.lat], zoom, duration: 600, essential: true });
+    // essential: false (the default) lets MapLibre's built-in
+    // prefers-reduced-motion handling skip the animation entirely for
+    // users who have that OS setting on — camera movement here is a
+    // convenience, not essential to answering the question.
+    map.flyTo({ center: [center.lon, center.lat], zoom, duration: 600 });
   }, [center.lon, center.lat, zoom]);
 
   useEffect(() => {
