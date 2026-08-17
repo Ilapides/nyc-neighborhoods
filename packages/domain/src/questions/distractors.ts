@@ -1,0 +1,76 @@
+import { haversineMeters } from "../geo/geometry";
+import type { BoroughId, Neighborhood, QuizDataset } from "../geo/types";
+import { getNeighborhood } from "../geo/types";
+import type { Rng } from "../rng/rng";
+import { sample, shuffle } from "../rng/rng";
+
+/**
+ * Choose plausible wrong-answer neighborhoods for a "which neighborhood?"
+ * question. Prefers, in order: documented neighbors, then nearby
+ * same-borough neighborhoods by centroid distance, then any same-borough
+ * neighborhood. Cross-borough distractors only appear when explicitly
+ * allowed (hard difficulty) — see docs/question-generation.md.
+ */
+export function pickNeighborhoodDistractors(
+  dataset: QuizDataset,
+  target: Neighborhood,
+  count: number,
+  rng: Rng,
+  options: { allowCrossBorough?: boolean } = {},
+): Neighborhood[] {
+  const exclude = new Set([target.id]);
+  const result: Neighborhood[] = [];
+
+  const neighbors = target.neighborIds
+    .map((id) => dataset.neighborhoods.find((n) => n.id === id))
+    .filter((n): n is Neighborhood => Boolean(n));
+  for (const n of shuffle(rng, neighbors)) {
+    if (result.length >= count) break;
+    if (exclude.has(n.id)) continue;
+    result.push(n);
+    exclude.add(n.id);
+  }
+
+  if (result.length < count) {
+    const sameBorough = dataset.neighborhoods
+      .filter((n) => n.boroughId === target.boroughId && !exclude.has(n.id))
+      .sort(
+        (a, b) =>
+          haversineMeters(target.centroid, a.centroid) -
+          haversineMeters(target.centroid, b.centroid),
+      );
+    for (const n of sameBorough) {
+      if (result.length >= count) break;
+      result.push(n);
+      exclude.add(n.id);
+    }
+  }
+
+  if (result.length < count && options.allowCrossBorough) {
+    const others = dataset.neighborhoods.filter((n) => !exclude.has(n.id));
+    for (const n of sample(rng, others, count - result.length)) {
+      result.push(n);
+      exclude.add(n.id);
+    }
+  }
+
+  return shuffle(rng, result).slice(0, count);
+}
+
+/** All boroughs other than the target, shuffled. */
+export function pickBoroughDistractors(
+  dataset: QuizDataset,
+  targetBoroughId: BoroughId,
+  count: number,
+  rng: Rng,
+) {
+  const others = dataset.boroughs.filter((b) => b.id !== targetBoroughId);
+  return sample(rng, others, count);
+}
+
+export function resolveTargetNeighborhood(
+  dataset: QuizDataset,
+  id: string,
+): Neighborhood {
+  return getNeighborhood(dataset, id);
+}

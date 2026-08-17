@@ -1,0 +1,10 @@
+{
+  "datasetName": "2020 Neighborhood Tabulation Areas (NTAs)",
+  "datasetId": "9nt8-h7nd",
+  "sourceUrl": "https://data.cityofnewyork.us/resource/9nt8-h7nd.geojson?$limit=1000",
+  "datasetPageUrl": "https://data.cityofnewyork.us/City-Government/2020-Neighborhood-Tabulation-Areas-NTAs-/9nt8-h7nd",
+  "attribution": "NYC Department of City Planning (DCP), via NYC Open Data",
+  "license": "NYC Open Data — free to use, reproduce, and redistribute with attribution. See https://opendata.cityofnewyork.us/overview/#termsofuse",
+  "retrievedAt": "2026-08-17T07:57:17.219Z",
+  "featureCount": 262
+}
