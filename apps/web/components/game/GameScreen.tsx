@@ -17,10 +17,15 @@ import {
 } from "@nycng/domain";
 import { useQuizDataset } from "@/lib/dataset";
 import { useProgress } from "@/lib/useProgress";
-import { buildBoroughsFeatureCollection, buildNeighborhoodsFeatureCollection } from "@/lib/geojson";
+import {
+  buildBoroughsFeatureCollection,
+  buildNeighborhoodsFeatureCollection,
+  quizzableNeighborhoods,
+} from "@/lib/geojson";
 import { MapView, type MapHighlight } from "@/components/map/MapView";
 import { AnswerChoices } from "./AnswerChoices";
 import { FeedbackPanel } from "./FeedbackPanel";
+import { FindNeighborhoodFallback } from "./FindNeighborhoodFallback";
 import { SessionSummary } from "./SessionSummary";
 import { ErrorState, LoadingState } from "@/components/ui/StatusMessage";
 
@@ -41,10 +46,15 @@ export function GameScreen({ mode }: GameScreenProps) {
     () => (dataset ? buildBoroughsFeatureCollection(dataset) : null),
     [dataset],
   );
+  const findFallbackNeighborhoods = useMemo(
+    () => (dataset ? quizzableNeighborhoods(dataset) : []),
+    [dataset],
+  );
 
   const [session, setSession] = useState<SessionState | null>(null);
   const [question, setQuestion] = useState<Question | null>(null);
   const [selectedChoiceId, setSelectedChoiceId] = useState<string | null>(null);
+  const [selectedFallbackId, setSelectedFallbackId] = useState("");
   const [tapPoint, setTapPoint] = useState<GeoPoint | null>(null);
   const [result, setResult] = useState<AnswerResult | null>(null);
   const [finished, setFinished] = useState(false);
@@ -81,6 +91,7 @@ export function GameScreen({ mode }: GameScreenProps) {
     setSession(null);
     setQuestion(null);
     setSelectedChoiceId(null);
+    setSelectedFallbackId("");
     setTapPoint(null);
     setResult(null);
     setFinished(false);
@@ -100,6 +111,7 @@ export function GameScreen({ mode }: GameScreenProps) {
     if (!dataset || !session) return;
     const wasComplete = isSessionComplete(session);
     setSelectedChoiceId(null);
+    setSelectedFallbackId("");
     setTapPoint(null);
     setResult(null);
     if (wasComplete) {
@@ -190,7 +202,20 @@ export function GameScreen({ mode }: GameScreenProps) {
         <p className="text-lg font-semibold">{question.prompt}</p>
 
         {question.type === "find-neighborhood" ? (
-          !result && <p className="text-sm text-zinc-400">Tap the map where you think it is.</p>
+          !result && (
+            <div className="flex flex-col gap-2">
+              <p className="text-sm text-zinc-400">Tap the map where you think it is.</p>
+              <FindNeighborhoodFallback
+                neighborhoods={findFallbackNeighborhoods}
+                selectedId={selectedFallbackId}
+                onSelect={setSelectedFallbackId}
+                onSubmit={(neighborhoodId) => {
+                  const target = dataset.neighborhoods.find((n) => n.id === neighborhoodId);
+                  if (target) submitAnswer({ type: "point", point: target.representativePoint });
+                }}
+              />
+            </div>
+          )
         ) : (
           <AnswerChoices
             question={question}
