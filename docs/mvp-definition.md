@@ -10,7 +10,8 @@
   data-driven polygon layers.
 - Borough ID and Neighborhood ID (pin, multiple choice) question types,
   fully working end-to-end.
-- "Find the neighborhood" (tap-to-answer) question type.
+- "Find the neighborhood" (tap-to-answer) and "which neighborhood borders
+  X?" (adjacency) question types.
 - Geographically-intelligent distractor selection (nearby real
   neighborhoods, not random ones).
 - Learn, Practice, and Challenge modes.
@@ -26,7 +27,7 @@
 
 ## Explicitly deferred (see roadmap)
 
-- Outline-highlight, neighbor, and relative-geography question types.
+- Outline-highlight and relative-geography question types.
 - Full spaced-repetition scheduling (MVP uses a simpler weighted-recency
   heuristic, designed to evolve into SM-2-style spaced repetition later).
 - Offline service worker / installable PWA polish beyond a basic manifest.

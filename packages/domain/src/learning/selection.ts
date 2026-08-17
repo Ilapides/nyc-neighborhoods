@@ -61,6 +61,7 @@ export function boroughMasteryScore(dataset: QuizDataset, progress: ProgressStat
 const QUESTION_TYPE_BASE_WEIGHTS: Record<GeneratableQuestionType, number> = {
   "neighborhood-id": 3,
   "find-neighborhood": 2,
+  neighbor: 2,
   "borough-id": 1, // placeholder; actual weight is scaled by borough mastery below
 };
 const BOROUGH_ID_MAX_WEIGHT = 2;
@@ -73,7 +74,8 @@ const BOROUGH_ID_MIN_WEIGHT = 0.3;
  * players) — its weight starts comparable to the other types for a new
  * player and fades toward a low residual (never zero — occasional review)
  * as the player demonstrates borough mastery. Neighborhood ID stays the
- * dominant question type throughout, since that's the core skill.
+ * dominant question type throughout, since that's the core skill;
+ * find-neighborhood and neighbor (adjacency) share equal secondary billing.
  */
 export function chooseAdaptiveQuestionType(
   dataset: QuizDataset,
@@ -82,7 +84,7 @@ export function chooseAdaptiveQuestionType(
 ): GeneratableQuestionType {
   const mastery = boroughMasteryScore(dataset, progress);
   const boroughWeight = BOROUGH_ID_MAX_WEIGHT - (BOROUGH_ID_MAX_WEIGHT - BOROUGH_ID_MIN_WEIGHT) * mastery;
-  const types: GeneratableQuestionType[] = ["neighborhood-id", "find-neighborhood", "borough-id"];
+  const types: GeneratableQuestionType[] = ["neighborhood-id", "find-neighborhood", "neighbor", "borough-id"];
   const weights = types.map((t) => (t === "borough-id" ? boroughWeight : QUESTION_TYPE_BASE_WEIGHTS[t]));
   return weightedPick(rng, types, weights);
 }

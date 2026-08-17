@@ -36,10 +36,12 @@ per question, on both desktop and mobile.
    with geographically-plausible distractors.
 3. **Find the neighborhood** — "where is Sunnyside?", user taps the map,
    scored by distance to the target neighborhood's safe interior.
+4. **Neighbor** — "which neighborhood borders Astoria?", multiple choice;
+   reuses the adjacency data computed by the geo-data pipeline.
 
-Outline-highlight, neighbor, and relative-geography question types are
-designed for in the schema (`packages/domain`) but not required to ship in
-the first vertical slice — see roadmap.
+Outline-highlight and relative-geography question types are designed for
+in the schema (`packages/domain`) but not required to ship in the first
+vertical slice — see roadmap.
 
 ## Game modes (MVP)
 

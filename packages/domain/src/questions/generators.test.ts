@@ -4,6 +4,7 @@ import {
   generateBoroughIdQuestion,
   generateFindNeighborhoodQuestion,
   generateNeighborhoodIdQuestion,
+  generateNeighborQuestion,
   generateQuestionSequence,
 } from "./generators";
 
@@ -103,6 +104,69 @@ describe("generateFindNeighborhoodQuestion", () => {
       );
       expect(distance).toBeGreaterThan(0.001);
     }
+  });
+});
+
+describe("generateNeighborQuestion", () => {
+  it("is deterministic for a given seed and index", () => {
+    const a = generateNeighborQuestion({ dataset: testDataset, seed: 123, index: 0 });
+    const b = generateNeighborQuestion({ dataset: testDataset, seed: 123, index: 0 });
+    expect(a).toEqual(b);
+  });
+
+  it("the correct answer is always an actual documented neighbor of the target", () => {
+    for (let seed = 0; seed < 50; seed++) {
+      const q = generateNeighborQuestion({ dataset: testDataset, seed, index: 0 });
+      const target = testDataset.neighborhoods.find((n) => n.id === q.targetEntityId)!;
+      expect(target.neighborIds).toContain(q.correctChoiceId);
+    }
+  });
+
+  it("never offers an actual neighbor as a distractor (would make >1 choice correct)", () => {
+    for (let seed = 0; seed < 50; seed++) {
+      const q = generateNeighborQuestion({ dataset: testDataset, seed, index: 0 });
+      const target = testDataset.neighborhoods.find((n) => n.id === q.targetEntityId)!;
+      const distractorIds = q.choices.map((c) => c.id).filter((id) => id !== q.correctChoiceId);
+      for (const id of distractorIds) {
+        expect(target.neighborIds).not.toContain(id);
+      }
+    }
+  });
+
+  it("includes the correct answer among the choices exactly once, all choices unique", () => {
+    const q = generateNeighborQuestion({ dataset: testDataset, seed: 5, index: 0 });
+    expect(q.choices.filter((c) => c.id === q.correctChoiceId)).toHaveLength(1);
+    expect(new Set(q.choices.map((c) => c.id)).size).toBe(q.choices.length);
+  });
+
+  it("never uses a non-quizzable area (e.g. a park) as target, correct answer, or distractor", () => {
+    for (let seed = 0; seed < 50; seed++) {
+      const q = generateNeighborQuestion({ dataset: testDataset, seed, index: 0 });
+      expect(q.targetEntityId).not.toBe("test:mccarren-park");
+      expect(q.choices.map((c) => c.id)).not.toContain("test:mccarren-park");
+    }
+  });
+
+  it("highlights the reference (target) neighborhood on the map — not the answer", () => {
+    const q = generateNeighborQuestion({ dataset: testDataset, seed: 1, index: 0 });
+    expect(q.mapState.highlightNeighborhoodId).toBe(q.targetEntityId);
+    expect(q.mapState.highlightNeighborhoodId).not.toBe(q.correctChoiceId);
+  });
+
+  it("prompt names the target neighborhood", () => {
+    const q = generateNeighborQuestion({ dataset: testDataset, seed: 1, index: 0 });
+    const target = testDataset.neighborhoods.find((n) => n.id === q.targetEntityId)!;
+    expect(q.prompt).toContain(target.name);
+  });
+
+  it("throws a clear error rather than crash when no neighborhood has a quizzable neighbor", () => {
+    const isolatedDataset = {
+      ...testDataset,
+      neighborhoods: testDataset.neighborhoods.filter((n) => n.id === "test:st-george"),
+    };
+    expect(() => generateNeighborQuestion({ dataset: isolatedDataset, seed: 1, index: 0 })).toThrow(
+      /no quizzable neighborhood has a quizzable neighbor/i,
+    );
   });
 });
 
