@@ -70,6 +70,7 @@ export function skillIdForQuestion(question: Question): string {
     case "borough-id":
       return `borough:${question.targetEntityId}`;
     case "neighborhood-id":
+    case "neighbor":
       return `neighborhood:${question.targetEntityId}`;
     case "find-neighborhood":
       return `neighborhood:${question.targetNeighborhoodId}`;

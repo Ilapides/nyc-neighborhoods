@@ -119,6 +119,13 @@ export function GameScreen({ mode }: GameScreenProps) {
   // named in the feedback text (product feedback: "wrong selections
   // should be shown on the map too").
   const highlights: MapHighlight[] = [];
+  // Neutral context (e.g. the reference neighborhood in "which
+  // neighborhood borders X?") — shown both before and after answering,
+  // unlike correct/incorrect which only appear once the question is
+  // answered.
+  if (question.mapState.highlightNeighborhoodId) {
+    highlights.push({ kind: "neighborhood", id: question.mapState.highlightNeighborhoodId, style: "reference" });
+  }
   let mapCenter = question.mapState.center;
   let mapZoom = question.mapState.zoom;
   if (result) {

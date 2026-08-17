@@ -38,14 +38,19 @@ const DEFAULT_CHALLENGE_LENGTH = 10;
 // generateNextQuestion's docstring — so its type mix is a fixed ratio
 // rather than progress-adaptive. Borough ID is a genuine "intro level"
 // skill and was showing up too often (product feedback), so it's
-// deliberately the rarest of the three here (1/6) rather than 1/4.
+// deliberately the rarest here (1/8) rather than 1/4. neighborhood-id
+// stays the dominant core skill; find-neighborhood and neighbor (added
+// after adjacency-based questions shipped) share roughly equal billing
+// as the two "secondary" spatial-reasoning types.
 const TYPE_SEQUENCE: readonly GeneratableQuestionType[] = [
   "neighborhood-id",
   "find-neighborhood",
   "neighborhood-id",
-  "borough-id",
+  "neighbor",
   "neighborhood-id",
+  "borough-id",
   "find-neighborhood",
+  "neighbor",
 ];
 
 export function createSession(config: SessionConfig): SessionState {

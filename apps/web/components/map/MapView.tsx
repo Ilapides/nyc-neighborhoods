@@ -50,16 +50,22 @@ const SUBWAY_ROUTE_COLOR = [
   "#9ca3af",
 ];
 
-/** One highlighted entity on the map, styled by whether it's the correct answer or a wrong guess. */
+/**
+ * One highlighted entity on the map. "correct"/"incorrect" style an
+ * answer; "reference" is neutral context — e.g. the neighborhood a
+ * "which neighborhood borders X?" question is asking about, which is
+ * neither the correct nor the incorrect answer.
+ */
 export interface MapHighlight {
   kind: "neighborhood" | "borough";
   id: string;
-  style: "correct" | "incorrect";
+  style: "correct" | "incorrect" | "reference";
 }
 
 const HIGHLIGHT_LAYERS: { id: string; source: string; kind: MapHighlight["kind"]; style: MapHighlight["style"]; color: string }[] = [
   { id: "neighborhoods-correct-fill", source: NEIGHBORHOODS_SOURCE_ID, kind: "neighborhood", style: "correct", color: "#f59e0b" },
   { id: "neighborhoods-incorrect-fill", source: NEIGHBORHOODS_SOURCE_ID, kind: "neighborhood", style: "incorrect", color: "#ef4444" },
+  { id: "neighborhoods-reference-fill", source: NEIGHBORHOODS_SOURCE_ID, kind: "neighborhood", style: "reference", color: "#0ea5e9" },
   { id: "boroughs-correct-fill", source: BOROUGHS_SOURCE_ID, kind: "borough", style: "correct", color: "#f59e0b" },
   { id: "boroughs-incorrect-fill", source: BOROUGHS_SOURCE_ID, kind: "borough", style: "incorrect", color: "#ef4444" },
 ];

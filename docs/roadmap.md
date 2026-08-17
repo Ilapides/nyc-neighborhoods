@@ -20,6 +20,17 @@ Ordered roughly by expected value; not all of this will happen.
   mastered) and a visible Progress page.
 - Wrong-answer map feedback (shows the incorrect choice, not just the
   correct one).
+- Geo-data regression diff tooling (`npm run data:diff`) — see
+  docs/testing-strategy.md.
+- **Neighbor question type** ("which neighborhood borders X?") — reuses
+  the adjacency data already computed by the pipeline
+  (`Neighborhood.neighborIds`). Deliberately scoped down from the fuller
+  "relative geography" idea in the product feedback (which also included
+  "what's north of X" / "what's closer to Y") — directional/distance
+  questions need real fairness design work first (which reference point
+  counts as "closer"? how do you handle a tie or multiple valid answers
+  for "north of X"?), unlike adjacency, which is unambiguous: either two
+  polygons touch or they don't. See "Later" below.
 
 ## Near-term
 
@@ -28,9 +39,8 @@ Ordered roughly by expected value; not all of this will happen.
   from today's "hide all labels" standard/hard tiers — gated carefully,
   since station names often contain or strongly imply the neighborhood
   name and would give the answer away if shown during a quiz.
-- Outline-highlight, neighbor ("what borders X"), and relative-geography
-  ("what's north of X") question types (schema already supports adding
-  these — see architecture doc).
+- Outline-highlight question type (schema already supports adding this —
+  see architecture doc).
 - Spaced-repetition scheduling (SM-2-style) replacing the MVP's simpler
   recency/correctness weighting.
 - Offline support: service worker caching the app shell + versioned geo
@@ -75,6 +85,13 @@ Ordered roughly by expected value; not all of this will happen.
 
 ## Later / exploratory
 
+- **Relative-geography questions** ("what's directly north of X?", "which
+  is closer to Central Park?") — needs a fairness design pass before
+  building: what reference point defines "closer" (centroid? nearest
+  edge? representative point?) for oddly-shaped/large neighborhoods, and
+  how ties or multiple-plausible-answer cases for cardinal-direction
+  questions get handled, so it doesn't ship the same kind of
+  boundary-fairness problem ADR 0004 exists to prevent.
 - Additional NYC geography content modules (parks, bridges/tunnels,
   community districts) as separate content modules per the extensibility
   design in the architecture doc — each is new data + new question

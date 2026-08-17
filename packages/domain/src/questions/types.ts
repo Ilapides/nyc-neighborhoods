@@ -34,9 +34,15 @@ interface QuestionBase {
   provenance: QuestionProvenance;
 }
 
-/** "Which borough is this?" / "Which neighborhood is this?" — pin + multiple choice. */
+/**
+ * "Which borough is this?" / "Which neighborhood is this?" / "Which
+ * neighborhood borders X?" — pin + multiple choice. "neighbor" reuses this
+ * shape exactly: targetEntityId/targetPoint identify the *reference*
+ * neighborhood (highlighted, not the answer), and correctChoiceId is one
+ * of its actual `neighborIds`.
+ */
 export interface ChoiceQuestion extends QuestionBase {
-  type: "borough-id" | "neighborhood-id";
+  type: "borough-id" | "neighborhood-id" | "neighbor";
   targetEntityId: string;
   targetPoint: GeoPoint;
   choices: QuestionChoice[];

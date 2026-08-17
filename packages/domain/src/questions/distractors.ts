@@ -60,6 +60,50 @@ export function pickNeighborhoodDistractors(
   return shuffle(rng, result).slice(0, count);
 }
 
+/**
+ * Choose plausible wrong answers for a "which neighborhood borders X?"
+ * question — the opposite selection bias from pickNeighborhoodDistractors:
+ * excludes *all* of target's actual neighbors (not just the one chosen as
+ * the correct answer), since any of them would also genuinely border X
+ * and make the question have more than one correct choice. Prefers
+ * same-borough non-neighbors by distance for plausibility, same as the
+ * "which neighborhood is this?" distractor logic.
+ */
+export function pickNonNeighborDistractors(
+  dataset: QuizDataset,
+  target: Neighborhood,
+  count: number,
+  rng: Rng,
+  options: { allowCrossBorough?: boolean } = {},
+): Neighborhood[] {
+  const quizzableNeighborhoods = dataset.neighborhoods.filter((n) => n.quizzable);
+  const exclude = new Set([target.id, ...target.neighborIds]);
+  const result: Neighborhood[] = [];
+
+  const sameBorough = quizzableNeighborhoods
+    .filter((n) => n.boroughId === target.boroughId && !exclude.has(n.id))
+    .sort(
+      (a, b) =>
+        haversineMeters(target.centroid, a.centroid) -
+        haversineMeters(target.centroid, b.centroid),
+    );
+  for (const n of sameBorough) {
+    if (result.length >= count) break;
+    result.push(n);
+    exclude.add(n.id);
+  }
+
+  if (result.length < count && options.allowCrossBorough) {
+    const others = quizzableNeighborhoods.filter((n) => !exclude.has(n.id));
+    for (const n of sample(rng, others, count - result.length)) {
+      result.push(n);
+      exclude.add(n.id);
+    }
+  }
+
+  return shuffle(rng, result).slice(0, count);
+}
+
 /** All boroughs other than the target, shuffled. */
 export function pickBoroughDistractors(
   dataset: QuizDataset,

@@ -2,7 +2,7 @@ import { sampleInteriorPoint } from "../geo/geometry";
 import type { Neighborhood, QuizDataset } from "../geo/types";
 import { createRng, hashSeed, shuffle } from "../rng/rng";
 import type { Rng } from "../rng/rng";
-import { pickBoroughDistractors, pickNeighborhoodDistractors } from "./distractors";
+import { pickBoroughDistractors, pickNeighborhoodDistractors, pickNonNeighborDistractors } from "./distractors";
 import {
   DIFFICULTY_CONFIG,
   GENERATOR_VERSION,
@@ -167,6 +167,67 @@ export function generateBoroughIdQuestion(opts: GenerateOptions): ChoiceQuestion
   };
 }
 
+/** "Which neighborhood borders X?" — reuses adjacency already computed by the geo-data pipeline (Neighborhood.neighborIds). */
+export function generateNeighborQuestion(opts: GenerateOptions): ChoiceQuestion {
+  const { dataset } = opts;
+  const difficulty = opts.difficulty ?? "standard";
+  const config = DIFFICULTY_CONFIG[difficulty];
+  const rng = rngFor(opts);
+
+  const hasQuizzableNeighbor = (n: Neighborhood) =>
+    n.neighborIds.some((id) => dataset.neighborhoods.find((m) => m.id === id)?.quizzable);
+
+  const pool = eligibleNeighborhoods(dataset, opts).filter((n) => !n.lowConfidenceArea && hasQuizzableNeighbor(n));
+  const candidates = pool.length > 0 ? pool : eligibleNeighborhoods(dataset, opts).filter(hasQuizzableNeighbor);
+  if (candidates.length === 0) {
+    throw new Error("No quizzable neighborhood has a quizzable neighbor — cannot generate a neighbor question.");
+  }
+  const forced = opts.forceTargetNeighborhoodId
+    ? candidates.find((n) => n.id === opts.forceTargetNeighborhoodId)
+    : undefined;
+  const target = forced ?? candidates[Math.floor(rng() * candidates.length)]!;
+
+  // Guaranteed non-empty: `candidates` is filtered to hasQuizzableNeighbor above.
+  const quizzableNeighborIds = target.neighborIds.filter(
+    (id) => dataset.neighborhoods.find((n) => n.id === id)?.quizzable,
+  );
+  const correctNeighborId = quizzableNeighborIds[Math.floor(rng() * quizzableNeighborIds.length)]!;
+  const correctNeighbor = dataset.neighborhoods.find((n) => n.id === correctNeighborId)!;
+
+  const distractors = pickNonNeighborDistractors(dataset, target, config.choiceCount - 1, rng, {
+    allowCrossBorough: config.allowCrossBoroughDistractors,
+  });
+
+  const choices: QuestionChoice[] = shuffle(
+    rng,
+    [correctNeighbor, ...distractors].map((n) => ({ id: n.id, label: n.name })),
+  );
+
+  return {
+    id: questionId(opts, "neighbor"),
+    type: "neighbor",
+    prompt: `Which neighborhood borders ${target.name}?`,
+    mapState: {
+      center: target.representativePoint,
+      zoom: 12.5,
+      labelsVisible: config.labelsVisible,
+      highlightNeighborhoodId: target.id,
+    },
+    difficulty,
+    explanation: `${correctNeighbor.name} borders ${target.name}.`,
+    provenance: {
+      dataVersion: dataset.version,
+      generatorVersion: GENERATOR_VERSION,
+      seed: resolveSeed(opts.seed),
+      index: opts.index,
+    },
+    targetEntityId: target.id,
+    targetPoint: target.representativePoint,
+    choices,
+    correctChoiceId: correctNeighbor.id,
+  };
+}
+
 export function generateFindNeighborhoodQuestion(opts: GenerateOptions): FindQuestion {
   const { dataset } = opts;
   const difficulty = opts.difficulty ?? "standard";
@@ -204,7 +265,7 @@ export function generateFindNeighborhoodQuestion(opts: GenerateOptions): FindQue
   };
 }
 
-export const QUESTION_TYPES = ["borough-id", "neighborhood-id", "find-neighborhood"] as const;
+export const QUESTION_TYPES = ["borough-id", "neighborhood-id", "neighbor", "find-neighborhood"] as const;
 export type GeneratableQuestionType = (typeof QUESTION_TYPES)[number];
 
 export function generateQuestion(
@@ -216,6 +277,8 @@ export function generateQuestion(
       return generateBoroughIdQuestion(opts);
     case "neighborhood-id":
       return generateNeighborhoodIdQuestion(opts);
+    case "neighbor":
+      return generateNeighborQuestion(opts);
     case "find-neighborhood":
       return generateFindNeighborhoodQuestion(opts);
   }

@@ -35,6 +35,18 @@ controlled by how close the target point is to a border (closer = harder,
 using distance-to-safe-interior-boundary as the difficulty signal) rather
 than by choice count (only 5 boroughs exist).
 
+For Neighbor ("which neighborhood borders X?"): the *opposite* selection
+bias from Neighborhood ID — the correct answer is one of the target's
+actual `neighborIds`, and distractors must exclude **all** of the target's
+real neighbors (not just the chosen correct one), or the question would
+have more than one defensible correct answer. Distractor fallback order
+otherwise mirrors Neighborhood ID (same-borough by distance, then
+cross-borough only at higher difficulty). The reference neighborhood (X)
+is shown highlighted on the map (a third highlight style, "reference" —
+distinct from "correct"/"incorrect") so the player can see its shape while
+reasoning about what's adjacent, without that highlight revealing the
+answer.
+
 ## Difficulty factors (MVP subset)
 
 - Number of choices (3 for easy, 4 for standard).
