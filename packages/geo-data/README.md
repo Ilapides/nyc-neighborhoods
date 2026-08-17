@@ -11,6 +11,7 @@ npm run fetch -w packages/geo-data         # network: re-download raw/nta-2020.g
 npm run fetch:subway -w packages/geo-data  # network: re-download raw/subway-lines.geojson + subway-stations.geojson
 npm run build -w packages/geo-data         # no network: raw/ -> dist/quiz-data.json + dist/subway.json (+ copies into apps/web/public/data)
 npm run validate -w packages/geo-data      # checks dist/quiz-data.json against docs/geographic-data-strategy.md's invariants
+npm run diff -w packages/geo-data          # after build: reports what changed vs. the committed apps/web/public/data/quiz-data.json
 npm run test -w packages/geo-data          # unit tests for pipeline stage functions (synthetic fixtures, not full real data)
 ```
 

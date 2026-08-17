@@ -8,6 +8,7 @@
     "fetch:subway": "tsx src/fetchSubway.ts",
     "build": "tsx src/build.ts && tsx src/buildSubway.ts",
     "validate": "tsx src/validateCli.ts",
+    "diff": "tsx src/diffCli.ts",
     "lint": "eslint --config ../../eslint.config.js src --max-warnings=0",
     "typecheck": "tsc --noEmit",
     "test": "vitest run"
