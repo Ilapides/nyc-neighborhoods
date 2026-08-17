@@ -7,7 +7,7 @@
 | Data validation | custom script (`data:validate`) | invalid/self-intersecting geometry, duplicate ids, missing borough, out-of-range coordinates, undersized safe zones, quiz points falling outside their claimed polygon |
 | Integration | vitest + React Testing Library | session start, answer submission updates progress, save/restore of persisted state, mode switching |
 | E2E | Playwright | core loop on a desktop viewport and a mobile viewport: load app → answer a question → see feedback → next question; one run per supported viewport class |
-| Data regression | diff report script | compares a freshly-built `quiz-data.json` against the committed one; fails/flags if neighborhood count, borough assignment, or safe-zone validity changes beyond an expected threshold, and prints a human-readable diff |
+| Data regression | `npm run data:diff` (`packages/geo-data/src/diff.ts`) | compares a freshly-built `quiz-data.json` against the committed one (via `git show HEAD:...`) — added/removed/reclassified neighborhoods, category/quizzable/borough changes, meaningful polygon-area shifts. Informational, not a pass/fail gate (a curatedList.ts edit is *meant* to change the quizzable set) — runs in CI so every PR touching geo data prints a human-readable diff for review, and flags outsized swings (e.g. >10% quizzable-count change) as notable |
 
 ## Principles
 

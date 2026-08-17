@@ -34,6 +34,9 @@ jobs:
       - name: Validate geographic data
         run: npm run data:validate
 
+      - name: Diff geographic data against committed output
+        run: npm run data:diff
+
       - name: Build
         run: npm run build
 
