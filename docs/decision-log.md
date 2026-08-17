@@ -50,3 +50,14 @@ ADRs in `docs/adr/`; this log covers smaller calls made along the way.
   mental model for ZIP codes; real content curation + licensing for
   photos) flagged in docs/roadmap.md for a product-priority check-in
   instead of an autonomous call.
+- **2026-08-17** — Repo pushed to GitHub (`Ilapides/nyc-neighborhoods`,
+  private) and switched to a PR-based workflow as the project grows:
+  feature branch → push → PR (CI runs automatically, `.github/workflows/ci.yml`
+  already triggers on `pull_request`) → merge once green. Tried to enforce
+  this server-side via branch protection requiring the `verify` check, but
+  GitHub requires Pro (or a public repo) for branch protection on a free
+  personal account's private repo — declined to silently flip either
+  (cost money / changes visibility) without asking, so enforcement is
+  procedural for now: PRs get merged (squash, auto on green CI for
+  routine changes) rather than pushed straight to `main`, but nothing
+  stops a direct push if that discipline lapses. Revisit if it does.
