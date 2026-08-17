@@ -22,3 +22,31 @@ ADRs in `docs/adr/`; this log covers smaller calls made along the way.
   across all five boroughs, so the vertical slice is high quality rather
   than wide-but-thin. Full coverage is a data-pipeline re-run away, not a
   code change.
+- **2026-08-17** — Revised the above after user feedback that unlabeled
+  gaps (parks, cemeteries, airports, railyards, islands) looked broken on
+  the map. The pipeline now includes the full source dataset (262 areas)
+  and adds a `quizzable` flag + `category` field per neighborhood, rather
+  than filtering non-residential areas out entirely — the map has no gaps,
+  but question generation, distractor selection, and adaptive selection
+  all still only ever touch `quizzable` areas. `ntatype` → `category`
+  mapping (`0`→residential, `9`→park, `7`→cemetery, `8`→airport,
+  `5`/`6`→other) is a judgment call from inspecting the raw data, not from
+  an official DCP legend — worth double-checking if DCP publishes one.
+- **2026-08-17** — Added a subway line/station overlay (MTA data via
+  data.ny.gov, `s692-irgq` lines / `39hk-dx4f` stations) in response to
+  feedback that learning neighborhoods by polygon shape alone isn't very
+  useful — real landmarks like subway lines are how people actually build
+  a mental map. Scoped to Learn mode only for now: station names often
+  contain or strongly imply a neighborhood name, so showing them during a
+  quiz would give the answer away. Extending this (or a "streets visible")
+  toggle into Practice/Challenge as an explicit easier difficulty tier is
+  on the roadmap but deliberately not done yet — needs a real fairness
+  pass first, not a quick bolt-on. Also switched Learn mode to always show
+  the basemap's own street-name/POI labels (previously only in Tour, off
+  in Overview) — no reason to withhold them outside a quiz.
+- **2026-08-17** — Deferred two other pieces of the same feedback (a ZIP
+  code game mode, and representative photos per neighborhood) rather than
+  building them silently — both are larger, genuinely new scope (a new
+  mental model for ZIP codes; real content curation + licensing for
+  photos) flagged in docs/roadmap.md for a product-priority check-in
+  instead of an autonomous call.

@@ -52,10 +52,26 @@ export interface Borough {
   bbox: BBox;
 }
 
+/**
+ * What kind of area this is, derived from the source dataset's `ntatype`.
+ * Only "residential" areas are ever curated as quizzable (see
+ * `Neighborhood.quizzable`) — the rest exist so the map has no gaps and
+ * are reserved for a future "harder level" (see docs/roadmap.md).
+ */
+export type NeighborhoodCategory = "residential" | "park" | "cemetery" | "airport" | "other";
+
 export interface Neighborhood {
   id: string;
   name: string;
   boroughId: BoroughId;
+  category: NeighborhoodCategory;
+  /**
+   * Whether this area is eligible to be a question target/answer choice.
+   * False for parks, cemeteries, airports, railyards, islands, etc. —
+   * included in the dataset for full map coverage (no unlabeled gaps),
+   * but not (yet) quiz material.
+   */
+  quizzable: boolean;
   /** Simplified polygon suitable for web rendering. */
   polygon: PolygonalGeometry;
   /** Inset polygon used for generating fair quiz points (ADR 0004). Null if it collapsed. */

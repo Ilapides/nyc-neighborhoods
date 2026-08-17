@@ -1,0 +1,17 @@
+{
+  "lines": {
+    "datasetName": "MTA Subway Service Lines",
+    "datasetId": "s692-irgq",
+    "sourceUrl": "https://data.ny.gov/resource/s692-irgq.geojson?$limit=1000"
+  },
+  "stations": {
+    "datasetName": "MTA Subway Stations",
+    "datasetId": "39hk-dx4f",
+    "sourceUrl": "https://data.ny.gov/resource/39hk-dx4f.geojson?$limit=1000"
+  },
+  "attribution": "Metropolitan Transportation Authority (MTA), via data.ny.gov",
+  "license": "Published under New York State's open data terms (data.ny.gov) — free to use, reproduce, and redistribute with attribution. See https://www.mta.info/open-data",
+  "retrievedAt": "2026-08-17T18:12:05.911Z",
+  "lineCount": 29,
+  "stationCount": 496
+}

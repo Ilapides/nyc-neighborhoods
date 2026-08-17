@@ -1,5 +1,5 @@
 import type { QuizDataset } from "../geo/types";
-import { chooseAdaptiveNeighborhood } from "../learning/selection";
+import { chooseAdaptiveNeighborhood, chooseAdaptiveQuestionType } from "../learning/selection";
 import type { ProgressState } from "../learning/progress";
 import { createRng, hashSeed } from "../rng/rng";
 import type { Rng } from "../rng/rng";
@@ -34,7 +34,14 @@ export interface SessionState {
 
 const DEFAULT_CHALLENGE_LENGTH = 10;
 
+// Challenge mode must stay a pure function of (seed, index) — see
+// generateNextQuestion's docstring — so its type mix is a fixed ratio
+// rather than progress-adaptive. Borough ID is a genuine "intro level"
+// skill and was showing up too often (product feedback), so it's
+// deliberately the rarest of the three here (1/6) rather than 1/4.
 const TYPE_SEQUENCE: readonly GeneratableQuestionType[] = [
+  "neighborhood-id",
+  "find-neighborhood",
   "neighborhood-id",
   "borough-id",
   "neighborhood-id",
@@ -74,17 +81,20 @@ export function generateNextQuestion(
   state: SessionState,
   progress: ProgressState,
 ): Question {
-  const type = typeForIndex(state.nextIndex);
   const base = { dataset, seed: state.config.seed, index: state.nextIndex, difficulty: state.config.difficulty };
 
   if (state.config.mode === "challenge") {
-    return generateQuestion(type, base);
+    return generateQuestion(typeForIndex(state.nextIndex), base);
   }
 
-  // Practice: bias which neighborhood is targeted using the learning
-  // model, while still deriving choice-shuffle/point-sampling randomness
-  // deterministically from (seed, index) for internal consistency.
+  // Practice: bias both the question type and which neighborhood is
+  // targeted using the learning model (e.g. "which borough?" fades out as
+  // the player demonstrates borough mastery — see
+  // learning/selection.ts:chooseAdaptiveQuestionType), while still
+  // deriving choice-shuffle/point-sampling randomness deterministically
+  // from (seed, index) for internal consistency.
   const selectorRng: Rng = createRng((seedNumber(state.config.seed) ^ (state.nextIndex * 0x2545f4)) >>> 0);
+  const type = chooseAdaptiveQuestionType(dataset, progress, selectorRng);
   const target = chooseAdaptiveNeighborhood(dataset, progress, selectorRng);
   return generateQuestion(type, { ...base, forceTargetNeighborhoodId: target.id });
 }

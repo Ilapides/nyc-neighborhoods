@@ -18,11 +18,14 @@ export function pickNeighborhoodDistractors(
   rng: Rng,
   options: { allowCrossBorough?: boolean } = {},
 ): Neighborhood[] {
+  // Parks/cemeteries/airports/etc. exist for full map coverage but must
+  // never appear as an answer choice — see Neighborhood.quizzable.
+  const quizzableNeighborhoods = dataset.neighborhoods.filter((n) => n.quizzable);
   const exclude = new Set([target.id]);
   const result: Neighborhood[] = [];
 
   const neighbors = target.neighborIds
-    .map((id) => dataset.neighborhoods.find((n) => n.id === id))
+    .map((id) => quizzableNeighborhoods.find((n) => n.id === id))
     .filter((n): n is Neighborhood => Boolean(n));
   for (const n of shuffle(rng, neighbors)) {
     if (result.length >= count) break;
@@ -32,7 +35,7 @@ export function pickNeighborhoodDistractors(
   }
 
   if (result.length < count) {
-    const sameBorough = dataset.neighborhoods
+    const sameBorough = quizzableNeighborhoods
       .filter((n) => n.boroughId === target.boroughId && !exclude.has(n.id))
       .sort(
         (a, b) =>
@@ -47,7 +50,7 @@ export function pickNeighborhoodDistractors(
   }
 
   if (result.length < count && options.allowCrossBorough) {
-    const others = dataset.neighborhoods.filter((n) => !exclude.has(n.id));
+    const others = quizzableNeighborhoods.filter((n) => !exclude.has(n.id));
     for (const n of sample(rng, others, count - result.length)) {
       result.push(n);
       exclude.add(n.id);

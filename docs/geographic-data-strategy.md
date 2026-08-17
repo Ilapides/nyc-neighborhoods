@@ -6,11 +6,13 @@ This doc covers the pipeline mechanics.
 ## Data model
 
 - **Neighborhood** — id (stable, derived from NTA code, e.g. `nta:BK0101`),
-  name, borough id, raw polygon (simplified for web), safe interior polygon,
+  name, borough id, `category` (`residential` | `park` | `cemetery` |
+  `airport` | `other`, derived from the source `ntatype`), `quizzable:
+  boolean`, raw polygon (simplified for web), safe interior polygon,
   representative point, centroid, bounding box, neighbor ids,
   `lowConfidenceArea: boolean`, source provenance.
-- **Borough** — id, name, polygon (dissolved union of its neighborhoods),
-  centroid, bounding box.
+- **Borough** — id, name, polygon (dissolved union of *all* its NTAs,
+  quizzable or not), centroid, bounding box.
 - Distinctions the model makes explicit (per the product brief):
   - *official administrative area* — not modeled directly in MVP (NTAs are
     statistical, not administrative; community districts would be the
@@ -23,6 +25,13 @@ This doc covers the pipeline mechanics.
     for ordinary question generation (ADR 0004).
   - *ambiguous/border area* — flagged via `lowConfidenceArea` and via the
     inherent exclusion of near-edge locations from safe-zone sampling.
+  - *quiz-eligible vs. map-only* — `quizzable` (product feedback: the map
+    must have no unlabeled gaps, so **every** NTA is included — parks,
+    cemeteries, airports, railyards, islands, etc. — but only the curated,
+    well-known, residential set is ever a question target or answer
+    choice; see ADR 0003 and `packages/geo-data/src/curatedList.ts`. The
+    rest are shown for full geographic context and reserved for a future
+    "harder level," per docs/roadmap.md).
 
 ## Pipeline stages (`packages/geo-data`)
 
@@ -31,9 +40,12 @@ This doc covers the pipeline mechanics.
    timestamp, attribution, license note). Network access is isolated to
    this one step — nothing else in the app calls a live API.
 2. `normalize` — reproject if needed (source is already WGS84/CRS84),
-   rename fields to our schema, assign stable internal ids, drop
-   non-residential `ntatype` rows from the curated neighborhood list (kept
-   in raw data, excluded from quiz content).
+   rename fields to our schema, assign stable internal ids, and process
+   **every** row in the source (full city, no gaps) — tagging each with a
+   `category` (from `ntatype`) and `quizzable` (true only for the curated,
+   residential set in `curatedList.ts`). Throws if a curated name is
+   missing or non-residential — a typo or miscategorization there is a
+   build failure, not a silently-wrong neighborhood.
 3. `validate` (pre-derivation) — reject invalid/self-intersecting
    geometries, duplicate ids, missing borough assignment, out-of-range
    coordinates.

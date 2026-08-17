@@ -61,7 +61,10 @@ See [ADR 0005](docs/adr/0005-repository-structure.md) for the reasoning.
 
 MVP vertical slice: Learn / Practice / Challenge modes, borough-ID,
 neighborhood-ID, and find-the-neighborhood question types, adaptive
-practice selection, local progress persistence, 144 curated neighborhoods
-across all five boroughs. See [`docs/roadmap.md`](docs/roadmap.md) for
-what's next and [`docs/decision-log.md`](docs/decision-log.md) for
-autonomous decisions made along the way.
+practice selection, local progress persistence. The map covers the full
+city (262 mapped areas across all five boroughs — every neighborhood plus
+parks/cemeteries/airports/etc. for full context, no gaps), of which 144
+curated, well-known residential neighborhoods are quiz-eligible today. See
+[`docs/roadmap.md`](docs/roadmap.md) for what's next and
+[`docs/decision-log.md`](docs/decision-log.md) for autonomous decisions
+made along the way.

@@ -69,6 +69,8 @@ export function deriveNeighborhoodGeometry(feature: NtaFeature): DerivedNeighbor
     id: feature.properties.id,
     name: feature.properties.name,
     boroughId: feature.properties.boroughId,
+    category: feature.properties.category,
+    quizzable: feature.properties.quizzable,
     polygon,
     safeInteriorPolygon,
     centroid,

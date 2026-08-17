@@ -36,15 +36,29 @@ function fixtureCollection(): FeatureCollection<Polygon, { nta2020: string; ntan
 }
 
 describe("normalize", () => {
-  it("maps curated names to normalized features with stable ids", () => {
+  it("includes every row from the source, not just curated ones (no map gaps)", () => {
     const result = normalize(fixtureCollection(), ["Williamsburg"]);
-    expect(result).toHaveLength(1);
-    expect(result[0]!.properties).toEqual({
+    expect(result).toHaveLength(2);
+  });
+
+  it("marks curated rows quizzable and gives them category 'residential'", () => {
+    const result = normalize(fixtureCollection(), ["Williamsburg"]);
+    const williamsburg = result.find((f) => f.properties.name === "Williamsburg")!;
+    expect(williamsburg.properties).toEqual({
       id: "nta:BK0102",
       code: "BK0102",
       name: "Williamsburg",
       boroughId: "brooklyn",
+      category: "residential",
+      quizzable: true,
     });
+  });
+
+  it("marks non-curated rows non-quizzable, with category derived from ntatype", () => {
+    const result = normalize(fixtureCollection(), ["Williamsburg"]);
+    const park = result.find((f) => f.properties.name === "Prospect Park")!;
+    expect(park.properties.quizzable).toBe(false);
+    expect(park.properties.category).toBe("park");
   });
 
   it("throws if a curated name is missing from the source data", () => {

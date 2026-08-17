@@ -19,7 +19,7 @@ function makeFeature(id: string, cx: number, cy: number, halfDegrees: number): N
         ],
       ],
     },
-    properties: { id, code: id, name: id, boroughId: "brooklyn" },
+    properties: { id, code: id, name: id, boroughId: "brooklyn", category: "residential", quizzable: true },
   };
 }
 
@@ -57,7 +57,7 @@ describe("deriveNeighborhoodGeometry", () => {
           ],
         ],
       },
-      properties: { id: "sliver", code: "sliver", name: "Sliver", boroughId: "brooklyn" },
+      properties: { id: "sliver", code: "sliver", name: "Sliver", boroughId: "brooklyn", category: "residential", quizzable: true },
     };
     const derived = deriveNeighborhoodGeometry(thin);
     expect(derived.lowConfidenceArea).toBe(true);

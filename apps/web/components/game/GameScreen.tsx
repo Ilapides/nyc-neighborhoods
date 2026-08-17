@@ -17,8 +17,8 @@ import {
 } from "@nycng/domain";
 import { useQuizDataset } from "@/lib/dataset";
 import { useProgress } from "@/lib/useProgress";
-import { buildNeighborhoodsFeatureCollection } from "@/lib/geojson";
-import { MapView } from "@/components/map/MapView";
+import { buildBoroughsFeatureCollection, buildNeighborhoodsFeatureCollection } from "@/lib/geojson";
+import { MapView, type MapHighlight } from "@/components/map/MapView";
 import { AnswerChoices } from "./AnswerChoices";
 import { FeedbackPanel } from "./FeedbackPanel";
 import { SessionSummary } from "./SessionSummary";
@@ -35,6 +35,10 @@ export function GameScreen({ mode }: GameScreenProps) {
   const { progress, hydrated, record, finishSession } = useProgress();
   const neighborhoodsGeoJson = useMemo(
     () => (dataset ? buildNeighborhoodsFeatureCollection(dataset) : null),
+    [dataset],
+  );
+  const boroughsGeoJson = useMemo(
+    () => (dataset ? buildBoroughsFeatureCollection(dataset) : null),
     [dataset],
   );
 
@@ -71,7 +75,7 @@ export function GameScreen({ mode }: GameScreenProps) {
   if (finished && session) {
     return <SessionSummary session={session} onRestart={() => resetSession()} />;
   }
-  if (!dataset || !neighborhoodsGeoJson || !session || !question) return <LoadingState />;
+  if (!dataset || !neighborhoodsGeoJson || !boroughsGeoJson || !session || !question) return <LoadingState />;
 
   function resetSession() {
     setSession(null);
@@ -110,6 +114,39 @@ export function GameScreen({ mode }: GameScreenProps) {
     mode === "challenge" ? `Question ${session.nextIndex + (result ? 0 : 1)} of ${CHALLENGE_LENGTH}` : "Practice";
   const { correct, total } = sessionScore(session);
 
+  // Show both the correct answer and (if they got it wrong) the choice
+  // they actually picked, so a wrong guess is visible on the map, not just
+  // named in the feedback text (product feedback: "wrong selections
+  // should be shown on the map too").
+  const highlights: MapHighlight[] = [];
+  let mapCenter = question.mapState.center;
+  let mapZoom = question.mapState.zoom;
+  if (result) {
+    if (question.type === "find-neighborhood") {
+      highlights.push({ kind: "neighborhood", id: question.targetNeighborhoodId, style: "correct" });
+    } else {
+      const kind = question.type === "borough-id" ? "borough" : "neighborhood";
+      highlights.push({ kind, id: question.correctChoiceId, style: "correct" });
+      if (selectedChoiceId && selectedChoiceId !== question.correctChoiceId) {
+        highlights.push({ kind, id: selectedChoiceId, style: "incorrect" });
+        // Boroughs are large and a wrong guess can be a whole borough
+        // away — zoom out to a city-wide view centered between the two so
+        // the incorrect one is actually visible, not just named in text.
+        if (question.type === "borough-id") {
+          const wrongBorough = dataset.boroughs.find((b) => b.id === selectedChoiceId);
+          const correctBorough = dataset.boroughs.find((b) => b.id === question.correctChoiceId);
+          if (wrongBorough && correctBorough) {
+            mapCenter = {
+              lon: (wrongBorough.centroid.lon + correctBorough.centroid.lon) / 2,
+              lat: (wrongBorough.centroid.lat + correctBorough.centroid.lat) / 2,
+            };
+            mapZoom = 9.6;
+          }
+        }
+      }
+    }
+  }
+
   return (
     <div className="flex flex-1 flex-col">
       <header className="flex items-center justify-between border-b border-zinc-800 px-4 py-3">
@@ -126,13 +163,12 @@ export function GameScreen({ mode }: GameScreenProps) {
         <MapView
           className="absolute inset-0"
           neighborhoods={neighborhoodsGeoJson}
-          center={question.mapState.center}
-          zoom={question.mapState.zoom}
+          boroughs={boroughsGeoJson}
+          center={mapCenter}
+          zoom={mapZoom}
           labelsVisible={question.mapState.labelsVisible}
           pin={question.type === "find-neighborhood" ? (result ? (tapPoint ?? undefined) : undefined) : question.mapState.pin}
-          highlightNeighborhoodId={
-            question.type === "find-neighborhood" && result ? question.targetNeighborhoodId : question.mapState.highlightNeighborhoodId
-          }
+          highlights={highlights}
           interactive={question.type === "find-neighborhood" && !result}
           aria-label={question.prompt}
           onMapClick={

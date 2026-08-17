@@ -48,6 +48,13 @@ export default function Home() {
           ))}
         </nav>
 
+        <Link
+          href="/progress"
+          className="text-sm text-zinc-400 underline decoration-zinc-700 underline-offset-4 transition-colors hover:text-zinc-200"
+        >
+          Your progress
+        </Link>
+
         <footer className="text-center text-xs text-zinc-500">
           Neighborhood boundaries from the NYC Dept. of City Planning (2020 NTAs),
           via NYC Open Data.

@@ -37,10 +37,14 @@ function rngFor(opts: GenerateOptions): Rng {
 }
 
 function eligibleNeighborhoods(dataset: QuizDataset, opts: GenerateOptions): Neighborhood[] {
+  // Parks/cemeteries/airports/etc. exist in the dataset for full map
+  // coverage (no unlabeled gaps) but are never quiz material — see
+  // Neighborhood.quizzable and docs/geographic-data-strategy.md.
+  const quizzable = dataset.neighborhoods.filter((n) => n.quizzable);
   const pool = opts.eligibleNeighborhoodIds
-    ? dataset.neighborhoods.filter((n) => opts.eligibleNeighborhoodIds!.includes(n.id))
-    : dataset.neighborhoods;
-  return pool.length > 0 ? pool : dataset.neighborhoods;
+    ? quizzable.filter((n) => opts.eligibleNeighborhoodIds!.includes(n.id))
+    : quizzable;
+  return pool.length > 0 ? pool : quizzable;
 }
 
 function questionId(opts: GenerateOptions, type: string): string {

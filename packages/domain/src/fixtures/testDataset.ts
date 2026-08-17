@@ -30,7 +30,7 @@ function neighborhood(
   cx: number,
   cy: number,
   neighborIds: string[],
-  opts: { lowConfidenceArea?: boolean } = {},
+  opts: { lowConfidenceArea?: boolean; category?: Neighborhood["category"]; quizzable?: boolean } = {},
 ): Neighborhood {
   const polygon = square(cx, cy, 0.01);
   const bbox = bboxOf(polygon);
@@ -38,6 +38,8 @@ function neighborhood(
     id,
     name,
     boroughId,
+    category: opts.category ?? "residential",
+    quizzable: opts.quizzable ?? true,
     polygon,
     safeInteriorPolygon: opts.lowConfidenceArea ? null : square(cx, cy, 0.006),
     centroid: bboxCenter(bbox),
@@ -53,6 +55,7 @@ const brooklynNeighborhoods: Neighborhood[] = [
   neighborhood("test:williamsburg", "Williamsburg", "brooklyn", -73.957, 40.714, [
     "test:greenpoint",
     "test:bushwick",
+    "test:mccarren-park",
   ]),
   neighborhood("test:greenpoint", "Greenpoint", "brooklyn", -73.951, 40.73, [
     "test:williamsburg",
@@ -61,6 +64,13 @@ const brooklynNeighborhoods: Neighborhood[] = [
     "test:williamsburg",
     "test:ridgewood",
   ]),
+  // Non-quizzable: exists for full-map coverage only (product feedback:
+  // "no big gaps ... even if that neighborhood is only a park"), must
+  // never appear as a question target or distractor.
+  neighborhood("test:mccarren-park", "McCarren Park", "brooklyn", -73.9505, 40.7195, ["test:williamsburg"], {
+    category: "park",
+    quizzable: false,
+  }),
 ];
 
 const queensNeighborhoods: Neighborhood[] = [

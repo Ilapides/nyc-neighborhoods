@@ -15,7 +15,7 @@ async function main() {
     console[issue.level === "error" ? "error" : "warn"](`[${issue.level}] ${issue.message}`);
   }
   console.log(
-    `\nneighborhoods=${report.neighborhoodCount} boroughs=${report.boroughCount} lowConfidence=${report.lowConfidenceCount}`,
+    `\nneighborhoods=${report.neighborhoodCount} quizzable=${report.quizzableCount} boroughs=${report.boroughCount} lowConfidence=${report.lowConfidenceCount}`,
   );
 
   if (!report.ok) {

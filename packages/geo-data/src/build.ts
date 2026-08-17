@@ -9,7 +9,9 @@ import { computeNeighborIds } from "./neighbors";
 import { dissolveBorough } from "./boroughs";
 import { validateDataset } from "./validate";
 
-const PIPELINE_VERSION = "1";
+// v2: full-city coverage (every NTA, not just the curated quizzable set —
+// see normalize.ts / Neighborhood.quizzable) so the map has no gaps.
+const PIPELINE_VERSION = "2";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const RAW_DIR = path.join(__dirname, "..", "raw");
@@ -36,10 +38,11 @@ async function main() {
   ) as FeatureCollection<Polygon | MultiPolygon, RawFeatureProperties>;
   const provenance = JSON.parse(await readFile(path.join(RAW_DIR, "provenance.json"), "utf-8")) as Provenance;
 
-  console.log(`Normalizing ${rawGeojson.features.length} raw features against curated list...`);
+  console.log(`Normalizing ${rawGeojson.features.length} raw features (full city, curated set marked quizzable)...`);
   const ntaFeatures = normalize(rawGeojson);
+  const quizzableCount = ntaFeatures.filter((f) => f.properties.quizzable).length;
 
-  console.log(`Deriving geometry for ${ntaFeatures.length} curated neighborhoods...`);
+  console.log(`Deriving geometry for ${ntaFeatures.length} areas (${quizzableCount} quizzable)...`);
   const derived = ntaFeatures.map(deriveNeighborhoodGeometry);
 
   console.log("Computing neighbor adjacency...");

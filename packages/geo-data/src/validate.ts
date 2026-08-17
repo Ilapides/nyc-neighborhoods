@@ -10,6 +10,7 @@ export interface ValidationReport {
   ok: boolean;
   checkedAt: string;
   neighborhoodCount: number;
+  quizzableCount: number;
   boroughCount: number;
   lowConfidenceCount: number;
   issues: ValidationIssue[];
@@ -75,7 +76,14 @@ export function validateDataset(dataset: QuizDataset): ValidationReport {
       }
     }
 
-    if (n.neighborIds.length === 0) {
+    if (n.quizzable && n.category !== "residential") {
+      issues.push({ level: "error", message: `Neighborhood ${n.id} (${n.name}) is quizzable but categorized "${n.category}", not "residential"`, entityId: n.id });
+    }
+
+    // Non-quizzable areas (parks, cemeteries, islands, ...) being
+    // geographically isolated is expected and not worth a warning; only
+    // flag it for areas a player will actually be quizzed on.
+    if (n.quizzable && n.neighborIds.length === 0) {
       issues.push({ level: "warning", message: `Neighborhood ${n.id} (${n.name}) has no detected neighbors (may be geographically isolated, e.g. an island)`, entityId: n.id });
     }
   }
@@ -86,12 +94,16 @@ export function validateDataset(dataset: QuizDataset): ValidationReport {
     }
   }
 
-  const lowConfidenceCount = dataset.neighborhoods.filter((n) => n.lowConfidenceArea).length;
-  const lowConfidenceFraction = lowConfidenceCount / Math.max(1, dataset.neighborhoods.length);
+  // Scoped to quizzable areas: a low-confidence park or cemetery is
+  // expected and irrelevant to quiz fairness, and would otherwise drown
+  // out a real signal now that the dataset covers the whole city.
+  const quizzable = dataset.neighborhoods.filter((n) => n.quizzable);
+  const lowConfidenceCount = quizzable.filter((n) => n.lowConfidenceArea).length;
+  const lowConfidenceFraction = lowConfidenceCount / Math.max(1, quizzable.length);
   if (lowConfidenceFraction > 0.2) {
     issues.push({
       level: "warning",
-      message: `${lowConfidenceCount}/${dataset.neighborhoods.length} neighborhoods (${Math.round(lowConfidenceFraction * 100)}%) are lowConfidenceArea — consider reducing the safe-inset distance or reviewing curatedList.ts`,
+      message: `${lowConfidenceCount}/${quizzable.length} quizzable neighborhoods (${Math.round(lowConfidenceFraction * 100)}%) are lowConfidenceArea — consider reducing the safe-inset distance or reviewing curatedList.ts`,
     });
   }
 
@@ -101,6 +113,7 @@ export function validateDataset(dataset: QuizDataset): ValidationReport {
     ok: errorCount === 0,
     checkedAt: new Date().toISOString(),
     neighborhoodCount: dataset.neighborhoods.length,
+    quizzableCount: quizzable.length,
     boroughCount: dataset.boroughs.length,
     lowConfidenceCount,
     issues,

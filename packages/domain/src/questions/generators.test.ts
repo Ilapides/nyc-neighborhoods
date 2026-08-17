@@ -28,6 +28,14 @@ describe("generateNeighborhoodIdQuestion", () => {
     expect(matches).toHaveLength(1);
   });
 
+  it("never targets or offers a non-quizzable area (e.g. a park) as target or choice", () => {
+    for (let seed = 0; seed < 100; seed++) {
+      const q = generateNeighborhoodIdQuestion({ dataset: testDataset, seed, index: 0 });
+      expect(q.targetEntityId).not.toBe("test:mccarren-park");
+      expect(q.choices.map((c) => c.id)).not.toContain("test:mccarren-park");
+    }
+  });
+
   it("never targets a lowConfidenceArea neighborhood", () => {
     for (let i = 0; i < 50; i++) {
       const q = generateNeighborhoodIdQuestion({ dataset: testDataset, seed: i, index: 0 });

@@ -18,7 +18,7 @@ function makeFeature(id: string, cx: number, cy: number, halfDegrees: number): N
         ],
       ],
     },
-    properties: { id, code: id, name: id, boroughId: "brooklyn" },
+    properties: { id, code: id, name: id, boroughId: "brooklyn", category: "residential", quizzable: true },
   };
 }
 
