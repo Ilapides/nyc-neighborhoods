@@ -8,9 +8,14 @@ export interface FindNeighborhoodFallbackProps {
 }
 
 /**
- * Keyboard/screen-reader alternative to tapping the map for
- * find-neighborhood questions, which otherwise have no non-pointer way to
- * answer at all.
+ * Last-resort alternative for find-neighborhood questions, for players who
+ * can't perceive the map at all (e.g. a blind screen-reader user, for whom
+ * even a keyboard-navigable map gives no feedback on where the aim point
+ * currently is). Deliberately not presented as an equally-rigorous way to
+ * answer — the target's name is right there in the list — see MapView's
+ * keyboard-aim-and-select handling for the real accessible equivalent of
+ * tapping, which keyboard-only sighted/motor-impaired users should use
+ * instead.
  */
 export function FindNeighborhoodFallback({
   neighborhoods,
@@ -35,7 +40,7 @@ export function FindNeighborhoodFallback({
       }}
     >
       <label htmlFor="find-neighborhood-select" className="text-sm text-zinc-400">
-        Prefer not to tap the map? Choose by name:
+        Can&rsquo;t use the map at all? Answer by name instead (simpler — skips the map-reading practice):
       </label>
       <select
         id="find-neighborhood-select"

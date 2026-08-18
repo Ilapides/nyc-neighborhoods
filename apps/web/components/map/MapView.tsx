@@ -149,10 +149,15 @@ export function MapView({
   const markerRef = useRef<maplibregl.Marker | null>(null);
   const readyRef = useRef(false);
   const onClickRef = useRef(onMapClick);
+  const interactiveRef = useRef(interactive);
   const [mapError, setMapError] = useState<string | null>(null);
+  const [mapFocused, setMapFocused] = useState(false);
   useEffect(() => {
     onClickRef.current = onMapClick;
   });
+  useEffect(() => {
+    interactiveRef.current = interactive;
+  }, [interactive]);
 
   // Stable key so the highlight effect only re-runs when the actual set of
   // highlighted entities changes, not on every render (callers construct a
@@ -183,6 +188,31 @@ export function MapView({
     }
     mapRef.current = map;
     map.addControl(new maplibregl.NavigationControl({ showCompass: false }), "top-right");
+
+    // MapLibre's canvas is keyboard-focusable and already pans/zooms on
+    // arrow keys by default — that's a genuine (not trivialized) way for a
+    // keyboard user to aim at a point on the map, unlike a name-based
+    // fallback where the answer's own name is one of the options. We only
+    // need to add the "submit" action (Enter/Space -> current center) and
+    // a visual aim point, not reimplement panning.
+    const canvas = map.getCanvas();
+    function handleKeyDown(e: KeyboardEvent) {
+      if (!interactiveRef.current) return;
+      if (e.key === "Enter" || e.key === " ") {
+        e.preventDefault();
+        const c = map.getCenter();
+        onClickRef.current?.({ lon: c.lng, lat: c.lat });
+      }
+    }
+    function handleFocus() {
+      setMapFocused(true);
+    }
+    function handleBlur() {
+      setMapFocused(false);
+    }
+    canvas.addEventListener("keydown", handleKeyDown);
+    canvas.addEventListener("focus", handleFocus);
+    canvas.addEventListener("blur", handleBlur);
 
     map.on("error", (e) => {
       console.error("MapLibre error:", e.error);
@@ -309,6 +339,9 @@ export function MapView({
 
     return () => {
       readyRef.current = false;
+      canvas.removeEventListener("keydown", handleKeyDown);
+      canvas.removeEventListener("focus", handleFocus);
+      canvas.removeEventListener("blur", handleBlur);
       map.remove();
       mapRef.current = null;
     };
@@ -386,6 +419,11 @@ export function MapView({
     markerRef.current.setLngLat([pin.lon, pin.lat]).addTo(map);
   }, [pin]);
 
+  const baseAriaLabel = ariaLabel ?? "Map of New York City";
+  const effectiveAriaLabel = interactive
+    ? `${baseAriaLabel}. Tap the map to answer, or press Tab to focus it, arrow keys to aim, and Enter to select.`
+    : baseAriaLabel;
+
   return (
     // MapLibre appends its own "maplibregl-map" class (with a `position:
     // relative` rule) to whatever container we give it, which can win the
@@ -393,8 +431,15 @@ export function MapView({
     // to the same element. Keeping the caller's `className` (layout) on an
     // outer div, and handing MapLibre a plain inner div sized via inline
     // style, avoids that class collision entirely.
-    <div className={className} role="application" aria-label={ariaLabel ?? "Map of New York City"} data-testid="map-view">
+    <div className={className} role="application" aria-label={effectiveAriaLabel} data-testid="map-view">
       <div ref={containerRef} style={{ width: "100%", height: "100%" }} />
+      {interactive && mapFocused && (
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute top-1/2 left-1/2 h-7 w-7 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-amber-400"
+          style={{ boxShadow: "0 0 0 2px rgba(0,0,0,0.5)" }}
+        />
+      )}
       {mapError && (
         <div className="absolute inset-0 flex items-center justify-center bg-zinc-950 p-6">
           <p className="max-w-xs text-center text-sm text-zinc-400" role="alert">

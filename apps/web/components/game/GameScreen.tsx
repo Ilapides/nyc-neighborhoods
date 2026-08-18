@@ -204,7 +204,10 @@ export function GameScreen({ mode }: GameScreenProps) {
         {question.type === "find-neighborhood" ? (
           !result && (
             <div className="flex flex-col gap-2">
-              <p className="text-sm text-zinc-400">Tap the map where you think it is.</p>
+              <p className="text-sm text-zinc-400">
+                Tap the map where you think it is — or focus the map and use the arrow keys to aim, then Enter to
+                select.
+              </p>
               <FindNeighborhoodFallback
                 neighborhoods={findFallbackNeighborhoods}
                 selectedId={selectedFallbackId}
