@@ -31,6 +31,28 @@ Ordered roughly by expected value; not all of this will happen.
   counts as "closer"? how do you handle a tie or multiple valid answers
   for "north of X"?), unlike adjacency, which is unambiguous: either two
   polygons touch or they don't. See "Later" below.
+- Keyboard-accessible alternative for find-neighborhood questions, a
+  `prefers-reduced-motion` fix for the map's camera flyTo, and ARIA labels
+  on the Progress page's mastery bars. The first pass at the keyboard
+  alternative (a dropdown listing every neighborhood by name) turned out
+  to defeat the question's purpose — the prompt states the target's name
+  outright, so picking the matching name from a list needed no spatial
+  knowledge at all. Replaced with real keyboard control of the map itself
+  (MapLibre's canvas already pans on arrow keys; added a submit action and
+  aim reticle), which is a genuine equivalent of tapping. The name-based
+  list remains only as an explicit last resort for players who can't
+  perceive the map at all.
+- **SM-2 spaced-repetition scheduling**, replacing the MVP's simpler
+  recency/correctness heuristic. Each skill now tracks a repetition count,
+  SM-2 easiness factor, and a due date; Practice mode prioritizes what's
+  actually due for review rather than continuously re-weighting by
+  accuracy. A textbook SM-2 lapse reschedules for "tomorrow," which is
+  right for a long-term flashcard deck but wrong for a quiz session — a
+  missed neighborhood here gets a short (10-minute) relearning step
+  instead, so it resurfaces again in the same session rather than
+  vanishing for a day. Existing local progress upgrades in place (v1 →
+  v2): correct/incorrect history is preserved, SM-2 scheduling simply
+  starts fresh from the next answer rather than requiring a reset.
 
 ## Near-term
 
@@ -41,8 +63,6 @@ Ordered roughly by expected value; not all of this will happen.
   name and would give the answer away if shown during a quiz.
 - Outline-highlight question type (schema already supports adding this —
   see architecture doc).
-- Spaced-repetition scheduling (SM-2-style) replacing the MVP's simpler
-  recency/correctness weighting.
 - Offline support: service worker caching the app shell + versioned geo
   data, so a session started with connectivity keeps working without it.
 - In-app "report a problem" flow wired to a lightweight backend (even a

@@ -1,4 +1,4 @@
-import { createEmptyProgress, type ProgressState, type ProgressStore } from "@nycng/domain";
+import { createEmptyProgress, PROGRESS_VERSION, type ProgressState, type ProgressStore } from "@nycng/domain";
 
 const STORAGE_KEY = "nycng:progress:v1";
 
@@ -10,9 +10,17 @@ export function createLocalStorageProgressStore(): ProgressStore {
       try {
         const raw = window.localStorage.getItem(STORAGE_KEY);
         if (!raw) return createEmptyProgress();
-        const parsed = JSON.parse(raw) as ProgressState;
-        if (parsed.version !== 1 || typeof parsed.skills !== "object") return createEmptyProgress();
-        return parsed;
+        const parsed = JSON.parse(raw) as Omit<ProgressState, "version"> & { version: number };
+        if (typeof parsed.skills !== "object" || parsed.skills === null) return createEmptyProgress();
+        // v1 progress predates SM-2 scheduling (see learning/progress.ts) —
+        // its skills lack repetition/easiness/interval/dueAt, which
+        // recordAnswer already treats as "start fresh from here" via
+        // default fallbacks, so upgrading in place (rather than wiping
+        // accumulated correct/incorrect history) is safe.
+        if (parsed.version === 1 || parsed.version === PROGRESS_VERSION) {
+          return { ...parsed, version: PROGRESS_VERSION };
+        }
+        return createEmptyProgress();
       } catch {
         return createEmptyProgress();
       }

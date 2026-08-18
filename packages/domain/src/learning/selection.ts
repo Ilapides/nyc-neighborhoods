@@ -2,33 +2,37 @@ import type { BoroughId, Neighborhood, QuizDataset } from "../geo/types";
 import type { Rng } from "../rng/rng";
 import { weightedPick } from "../rng/rng";
 import type { GeneratableQuestionType } from "../questions/generators";
-import type { ProgressState, SkillStats } from "./progress";
-import { accuracy } from "./progress";
+import { accuracy, MS_PER_DAY, type ProgressState, type SkillStats } from "./progress";
 
 const NEW_ITEM_WEIGHT = 3;
 const MIN_WEIGHT = 0.15;
 const RECENTLY_INCORRECT_BONUS = 2;
-const MS_PER_DAY = 86_400_000;
-const REVIEW_STALENESS_CAP_DAYS = 14;
+const DUE_BASE_WEIGHT = 1;
+const OVERDUE_SCALE = 0.5;
+const OVERDUE_CAP_DAYS = 14;
 
 /**
- * Simple, explainable priority score for picking what to ask next: favor
- * new material, favor weak areas, give a bonus to things gotten wrong
- * recently, and give a small "spaced review" nudge to things not seen in a
- * while — even once mastered, so knowledge doesn't silently decay
- * unchecked. Never fully zeroes out a mastered skill (MIN_WEIGHT floor),
- * so occasional review keeps happening.
+ * SM-2-driven priority for picking what to ask next: a skill's `dueAt`
+ * (see learning/progress.ts) decides *whether* it's eligible for review,
+ * not just how weak it is — an item mastered a week ago and due today
+ * outranks one seen five minutes ago, and a not-yet-due item mostly stays
+ * out of rotation. New (never-seen) material gets a solid default weight
+ * so it keeps surfacing alongside due reviews. Never fully zeroes out a
+ * not-yet-due skill (MIN_WEIGHT floor) — once due reviews and new items
+ * run out in a session, practice can still continue.
  */
 export function selectionWeight(stats: SkillStats | undefined, now: number = Date.now()): number {
   if (!stats) return NEW_ITEM_WEIGHT;
 
-  const acc = accuracy(stats) ?? 0;
-  const weaknessWeight = (1 - acc) ** 2 * 4;
-  const recentIncorrectBonus = stats.lastCorrect ? 0 : RECENTLY_INCORRECT_BONUS;
-  const daysSinceSeen = Math.max(0, (now - stats.lastSeenAt) / MS_PER_DAY);
-  const stalenessBonus = Math.min(daysSinceSeen / REVIEW_STALENESS_CAP_DAYS, 1);
-
-  return Math.max(MIN_WEIGHT, weaknessWeight + recentIncorrectBonus + stalenessBonus);
+  // A skill answered before SM-2 scheduling existed (migrated from v1
+  // progress data) has no dueAt yet — treat it as due now rather than
+  // requiring a special migration step.
+  const overdueDays = (now - (stats.dueAt ?? now)) / MS_PER_DAY;
+  if (overdueDays >= 0) {
+    const recentIncorrectBonus = stats.lastCorrect ? 0 : RECENTLY_INCORRECT_BONUS;
+    return DUE_BASE_WEIGHT + Math.min(overdueDays, OVERDUE_CAP_DAYS) * OVERDUE_SCALE + recentIncorrectBonus;
+  }
+  return MIN_WEIGHT;
 }
 
 export function skillIdForNeighborhood(neighborhoodId: string): string {
