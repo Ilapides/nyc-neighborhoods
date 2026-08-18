@@ -61,3 +61,28 @@ ADRs in `docs/adr/`; this log covers smaller calls made along the way.
   procedural for now: PRs get merged (squash, auto on green CI for
   routine changes) rather than pushed straight to `main`, but nothing
   stops a direct push if that discipline lapses. Revisit if it does.
+- **2026-08-18** — First accessible alternative for find-neighborhood
+  questions (a dropdown listing every neighborhood by name) shipped, then
+  turned out to defeat the question's purpose once tried live: the prompt
+  states the target's name outright, so picking the same name from a list
+  needed no spatial knowledge at all — caught by user feedback, not by
+  automated tests, since nothing in the test suite evaluates whether an
+  answer path is a genuine test of the underlying skill. Replaced with
+  real keyboard control of the map itself (arrow keys aim, Enter selects,
+  scored identically to a tap); the name-based list stays only as an
+  explicit last resort, labeled as such, for players who can't perceive
+  the map at all.
+- **2026-08-18** — Implementing SM-2 spaced-repetition scheduling
+  (replacing the MVP's simpler recency/correctness heuristic, per
+  roadmap), deviated from textbook SM-2 in one place: a lapsed (wrong)
+  answer reschedules after a short 10-minute step rather than a full day.
+  Canonical SM-2 is tuned for a standalone flashcard deck reviewed once a
+  day; this app's practice sessions are single sittings, and deferring a
+  missed neighborhood a full day would mean it never comes back up in the
+  session where the player got it wrong — directly contradicting existing
+  product feedback ("it would be cool to have the quizzing adapt to a
+  user's strengths"). Correct answers still graduate to real day-scale
+  SM-2 intervals. Local progress data upgrades in place (v1 → v2):
+  correct/incorrect history is preserved, SM-2 fields are simply absent
+  until a skill's next answer rather than requiring a reset — the stored
+  shape change is additive/optional, not a breaking migration.

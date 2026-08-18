@@ -15,8 +15,8 @@
 - Geographically-intelligent distractor selection (nearby real
   neighborhoods, not random ones).
 - Learn, Practice, and Challenge modes.
-- Simple, explainable adaptive question selection (recency + correctness
-  weighting — see `docs/question-generation.md`).
+- Explainable adaptive question selection, SM-2 spaced-repetition scheduling
+  (see `docs/question-generation.md`).
 - Local persistence behind a `ProgressStore` interface (ADR 0006).
 - Responsive layout: desktop and mobile web from one codebase.
 - Deterministic, seeded question generation.
@@ -28,8 +28,6 @@
 ## Explicitly deferred (see roadmap)
 
 - Outline-highlight and relative-geography question types.
-- Full spaced-repetition scheduling (MVP uses a simpler weighted-recency
-  heuristic, designed to evolve into SM-2-style spaced repetition later).
 - Offline service worker / installable PWA polish beyond a basic manifest.
 - Accounts / cloud sync.
 - In-app "report a problem" backend (the data model and UI affordance are

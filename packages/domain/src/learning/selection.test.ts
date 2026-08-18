@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { testDataset } from "../fixtures/testDataset";
 import { createRng } from "../rng/rng";
-import { createEmptyProgress, recordAnswer } from "./progress";
+import { createEmptyProgress, recordAnswer, MS_PER_DAY } from "./progress";
 import {
   boroughMasteryScore,
   chooseAdaptiveNeighborhood,
@@ -16,33 +16,59 @@ describe("selectionWeight", () => {
     expect(selectionWeight(undefined)).toBeGreaterThan(0);
   });
 
-  it("weighs a weak skill higher than a strong one", () => {
-    const weak = selectionWeight({ correct: 1, incorrect: 4, lastSeenAt: Date.now(), lastCorrect: false });
-    const strong = selectionWeight({ correct: 9, incorrect: 1, lastSeenAt: Date.now(), lastCorrect: true });
-    expect(weak).toBeGreaterThan(strong);
+  it("prioritizes a due/overdue skill over one not yet due", () => {
+    const now = Date.now();
+    const due = selectionWeight({ correct: 5, incorrect: 0, lastSeenAt: now, lastCorrect: true, dueAt: now - 1 }, now);
+    const notDue = selectionWeight(
+      { correct: 5, incorrect: 0, lastSeenAt: now, lastCorrect: true, dueAt: now + 10 * MS_PER_DAY },
+      now,
+    );
+    expect(due).toBeGreaterThan(notDue);
   });
 
-  it("gives a recently-wrong answer a bump over an equally-accurate but last-correct one", () => {
+  it("gives a recently-wrong answer a bump over an equally-overdue but last-correct one", () => {
     const now = Date.now();
-    const recentWrong = selectionWeight({ correct: 5, incorrect: 5, lastSeenAt: now, lastCorrect: false }, now);
-    const recentRight = selectionWeight({ correct: 5, incorrect: 5, lastSeenAt: now, lastCorrect: true }, now);
+    const recentWrong = selectionWeight(
+      { correct: 5, incorrect: 5, lastSeenAt: now, lastCorrect: false, dueAt: now },
+      now,
+    );
+    const recentRight = selectionWeight(
+      { correct: 5, incorrect: 5, lastSeenAt: now, lastCorrect: true, dueAt: now },
+      now,
+    );
     expect(recentWrong).toBeGreaterThan(recentRight);
   });
 
-  it("never drops to zero, so mastered skills can still be reviewed", () => {
+  it("never drops to zero for a skill that isn't due yet, so it can still occasionally come up", () => {
     const now = Date.now();
-    const mastered = selectionWeight({ correct: 100, incorrect: 0, lastSeenAt: now, lastCorrect: true }, now);
-    expect(mastered).toBeGreaterThan(0);
-  });
-
-  it("increases stale (long-unseen) mastered skills over freshly-seen ones", () => {
-    const now = Date.now();
-    const stale = selectionWeight(
-      { correct: 10, incorrect: 0, lastSeenAt: now - 30 * 86_400_000, lastCorrect: true },
+    const notDue = selectionWeight(
+      { correct: 100, incorrect: 0, lastSeenAt: now, lastCorrect: true, dueAt: now + 30 * MS_PER_DAY },
       now,
     );
-    const fresh = selectionWeight({ correct: 10, incorrect: 0, lastSeenAt: now, lastCorrect: true }, now);
-    expect(stale).toBeGreaterThan(fresh);
+    expect(notDue).toBeGreaterThan(0);
+  });
+
+  it("increases weight the more overdue a skill is, up to a cap", () => {
+    const now = Date.now();
+    const slightlyOverdue = selectionWeight(
+      { correct: 10, incorrect: 0, lastSeenAt: now, lastCorrect: true, dueAt: now - 1 * MS_PER_DAY },
+      now,
+    );
+    const veryOverdue = selectionWeight(
+      { correct: 10, incorrect: 0, lastSeenAt: now, lastCorrect: true, dueAt: now - 20 * MS_PER_DAY },
+      now,
+    );
+    expect(veryOverdue).toBeGreaterThan(slightlyOverdue);
+  });
+
+  it("treats a legacy skill with no dueAt (pre-SM2 progress data) as due now, not stuck forever", () => {
+    const now = Date.now();
+    const legacy = selectionWeight({ correct: 3, incorrect: 1, lastSeenAt: now, lastCorrect: true }, now);
+    const notDue = selectionWeight(
+      { correct: 3, incorrect: 1, lastSeenAt: now, lastCorrect: true, dueAt: now + 10 * MS_PER_DAY },
+      now,
+    );
+    expect(legacy).toBeGreaterThan(notDue);
   });
 });
 
@@ -65,7 +91,7 @@ describe("chooseAdaptiveNeighborhood", () => {
     }
   });
 
-  it("strongly favors a weak skill over strong ones across many draws", () => {
+  it("strongly favors a weak (recently-lapsed) skill over correctly-answered ones, once its short relearning step is due", () => {
     let progress = createEmptyProgress();
     const now = Date.now();
     for (const n of testDataset.neighborhoods) {
@@ -74,10 +100,14 @@ describe("chooseAdaptiveNeighborhood", () => {
       progress = recordAnswer(progress, skillIdForNeighborhood(n.id), strong, now);
       progress = recordAnswer(progress, skillIdForNeighborhood(n.id), strong, now);
     }
+    // Correct answers graduate to a day-scale interval (not due again this
+    // session); an incorrect answer's short relearning step (10 minutes)
+    // elapses well before that, so it alone is due here.
+    const laterInSameSession = now + 15 * 60 * 1000;
     const rng = createRng(2);
     const counts: Record<string, number> = {};
     for (let i = 0; i < 300; i++) {
-      const n = chooseAdaptiveNeighborhood(testDataset, progress, rng, now);
+      const n = chooseAdaptiveNeighborhood(testDataset, progress, rng, laterInSameSession);
       counts[n.id] = (counts[n.id] ?? 0) + 1;
     }
     const ridgewoodCount = counts["test:ridgewood"] ?? 0;
